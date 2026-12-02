@@ -1,0 +1,1 @@
+{"name":"CrewOS","description":"Multi-tenant workforce operating system connecting people, physical workspaces, geofenced ManagerKey attendance, leave, shifts, tasks, team communication, and Crew Copilot AI.","requestFramePermissions":["geolocation"],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}

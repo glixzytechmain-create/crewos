@@ -1,54 +1,64 @@
-# React + TypeScript + Vite
+# CrewOS — Workforce OS for Hourly Crews
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> **Demo Mode Notice:** CrewOS is a frontend-only hackathon prototype. All crew data, GPS coordinates, ManagerKey PINs, and AI responses are simulated locally in the browser using a unified Zustand store (`src/lib/store.ts`) persisted to `localStorage` with a live simulated clock.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Build for production:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
+```bash
+npm run build
 ```
+
+## Architecture
+
+```
+┌──────────────────────────────────────────────────────────┐
+│  React 19 + Vite + Tailwind v4 (Lazy-loaded Routes)      │
+│  ├── / (Landing)                                         │
+│  ├── /app/* (Employee: Home, Attendance, Schedule, ...)  │
+│  ├── /manager/* (Manager: Overview, Key, Copilot, ...)   │
+│  └── /admin/* (Admin: Org, People, Policies, Audit)      │
+└───────────────────────────┬──────────────────────────────┘
+                            │
+                            ▼
+┌──────────────────────────────────────────────────────────┐
+│  Unified Store & Simulated Clock (src/lib/store.ts)      │
+│  • Single source of truth for all derived metrics        │
+│  • 1s simulated clock + "+15m" / "Reset" controls        │
+│  • Persisted in localStorage (crewoss-demo-store-v1)     │
+└───────────────────────────┬──────────────────────────────┘
+                            │
+                            ▼
+┌──────────────────────────────────────────────────────────┐
+│  Mock API & Grounded AI Layer (src/lib/mockApi.ts)       │
+│  • generateShiftBrief(): citations + confidence + scope  │
+│  • queryCrewCopilot(): role-scoped permission boundaries │
+│  • exportAttendanceCsv(): audit-backed CSV export        │
+└──────────────────────────────────────────────────────────┘
+```
+
+## What is Simulated vs Real
+
+| Capability | Status | Details |
+| --- | --- | --- |
+| UI, routing, responsive layout | **Real** | React 19, React Router v7, Tailwind v4, Recharts |
+| State persistence & derived metrics | **Real (client-side)** | Zustand + `localStorage` (`src/lib/store.ts`) |
+| CSV export | **Real (client-side)** | Generates downloadable `.csv` from live store events |
+| ManagerKey 60s countdown & validation | **Simulated** | Driven by the client-side simulated clock |
+| GPS geofence & device fingerprint | **Simulated** | Uses seeded site coordinates & simulated distances |
+| AI Shift Brief & Crew Copilot | **Simulated (deterministic)** | Grounded in exact store record IDs with permission checks |
+| Offline check-in queue | **Simulated** | Toggle "Offline" in sidebar to queue & reconcile tokens |
+
+## AI Implementation & Responsible AI
+
+- **Grounded Citations:** Every sentence in the Shift Brief links to exact record IDs (`ev-*`, `sh-*`, `anom-*`, `lv-*`).
+- **Transparency:** Displays a "What I used / What I didn't" breakdown, freshness timestamp, and confidence level.
+- **Permission Boundaries:** Crew Copilot enforces role scope (e.g., Employee role is denied access to crew-wide payroll/attendance queries).
+- **Prompt-Injection Guard:** Unverified crew chat messages are explicitly excluded from the AI Copilot context.
+- **Human-in-the-Loop:** AI-proposed actions (anomaly escalation, cover broadcasts) require explicit manager approval and write to the Audit Trail.

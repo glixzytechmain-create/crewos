@@ -1,0 +1,531 @@
+{
+  "entities": {
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Non-sensitive user profile metadata readable only by the owning signed-in user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "avatarInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "activeOrgId": { "type": "string", "maxLength": 128 },
+        "orgIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "avatarInitials", "orgIds", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Isolated PII document accessible strictly to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "emergencyContact": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "WorkspaceCodeIndex": {
+      "title": "WorkspaceCodeIndex",
+      "description": "Exact-ID O(1) lookup index mapping an auto-generated 8-digit Workspace ID to its tenant and workspace (list denied).",
+      "type": "object",
+      "properties": {
+        "code8": { "type": "string", "minLength": 8, "maxLength": 8, "pattern": "^[0-9]{8}$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "orgName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code8", "orgId", "workspaceId", "workspaceName", "orgName", "status", "updatedAt"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Top-level multi-tenant organization configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9_\\-]+$" },
+        "timezone": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "locale": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "workingWeek": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requirePinOnClockOut": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "timezone", "locale", "workingWeek", "status", "ownerUid", "requirePinOnClockOut", "createdAt", "updatedAt"]
+    },
+    "OrgUserLink": {
+      "title": "OrgUserLink",
+      "description": "Master Gate membership lookup linking an Auth UID to org role, assigned workspaces, dynamic departments, and granular delegated perks.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["owner", "admin", "manager", "employee", "safety_officer"] },
+        "status": { "type": "string", "enum": ["active", "offboarded"] },
+        "workspaceIds": { "type": "array" },
+        "departmentIds": { "type": "array" },
+        "permissions": { "type": "array" },
+        "inviteId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "userId", "memberId", "role", "status", "updatedAt"]
+    },
+    "OrgMember": {
+      "title": "OrgMember",
+      "description": "Organization member profile with dynamic departments, workspace assignments, delegated perks, WhatsApp contact, and leave balances.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "whatsappPhone": { "type": "string", "maxLength": 40 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner", "admin", "manager", "employee", "safety_officer"] },
+        "status": { "type": "string", "enum": ["active", "invited", "offboarded"] },
+        "teamIds": { "type": "array" },
+        "departmentIds": { "type": "array" },
+        "workspaceIds": { "type": "array" },
+        "managerIds": { "type": "array" },
+        "primaryManagerId": { "type": "string", "maxLength": 128 },
+        "permissions": { "type": "array" },
+        "annualLeaveBalance": { "type": "number" },
+        "sickLeaveBalance": { "type": "number" },
+        "personalLeaveBalance": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "displayName", "title", "role", "status", "teamIds", "workspaceIds", "managerIds", "annualLeaveBalance", "sickLeaveBalance", "personalLeaveBalance", "createdAt", "updatedAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Dynamic workspace-scoped department created, edited, and deleted by Admins or delegated managers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 240 },
+        "accentColor": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "leadMemberId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "workspaceId", "name", "accentColor", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Operational team inside an organization.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "leadMemberId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "name", "department", "status", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Physical workspace with auto-generated 8-digit Workspace ID and circular geofence zones.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "workspaceCode8": { "type": "string", "minLength": 8, "maxLength": 8, "pattern": "^[0-9]{8}$" },
+        "address": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "timezone": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "operatingHours": { "type": "string", "maxLength": 120 },
+        "emergencyInfo": { "type": "string", "maxLength": 300 },
+        "imageUrl": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "geofences": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "name", "code", "address", "timezone", "status", "geofences", "createdAt", "updatedAt"]
+    },
+    "OrgInvite": {
+      "title": "OrgInvite",
+      "description": "Single-use invite storing only the SHA-256 token hash.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tokenHash": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "targetRole": { "type": "string", "enum": ["admin", "manager", "employee", "safety_officer"] },
+        "targetEmail": { "type": "string", "maxLength": 200 },
+        "teamIds": { "type": "array" },
+        "workspaceIds": { "type": "array" },
+        "primaryManagerId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked", "expired"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "tokenHash", "targetRole", "teamIds", "workspaceIds", "status", "expiresAt", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ManagerKeyRequest": {
+      "title": "ManagerKeyRequest",
+      "description": "Pending ManagerKey attendance challenge metadata (never stores clear PIN).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "shiftId": { "type": "string", "maxLength": 128 },
+        "intent": { "type": "string", "enum": ["clock_in", "clock_out"] },
+        "primaryManagerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "backupManagerIds": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "pin_issued", "verified", "expired", "locked", "escalated"] },
+        "distanceMeters": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "matchedZoneName": { "type": "string", "maxLength": 120 },
+        "attempts": { "type": "number" },
+        "expiresAtIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "employeeId", "employeeName", "workspaceId", "workspaceName", "intent", "primaryManagerId", "backupManagerIds", "status", "distanceMeters", "accuracyMeters", "attempts", "createdAt", "updatedAt"]
+    },
+    "AttendanceSession": {
+      "title": "AttendanceSession",
+      "description": "Verified attendance session created after ManagerKey PIN verification or audited override.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "shiftId": { "type": "string", "maxLength": 128 },
+        "matchedZoneId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["checked_in", "on_break", "checked_out"] },
+        "clockInAt": { "type": "string", "maxLength": 64 },
+        "clockOutAt": { "type": "string", "maxLength": 64 },
+        "breakStartedAt": { "type": "string", "maxLength": 64 },
+        "breakMinutes": { "type": "number" },
+        "verificationMethod": { "type": "string", "enum": ["managerkey_pin", "manager_override"] },
+        "verifiedByManagerId": { "type": "string", "maxLength": 128 },
+        "overrideReason": { "type": "string", "maxLength": 300 },
+        "distanceMeters": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "employeeId", "workspaceId", "status", "clockInAt", "breakMinutes", "verificationMethod", "createdAt", "updatedAt"]
+    },
+    "AttendanceEvent": {
+      "title": "AttendanceEvent",
+      "description": "Immutable append-only attendance audit event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventType": { "type": "string", "enum": ["clock_in", "break_start", "break_end", "clock_out", "geofence_denied", "pin_failed", "correction_requested", "manager_override"] },
+        "actorMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "distanceMeters": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "serverTimestampIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "employeeId", "workspaceId", "eventType", "actorMemberId", "serverTimestampIso", "createdAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Privacy-safe leave request record (private reason isolated in subcollection).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["annual", "sick", "personal"] },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "endDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "isPartialDay": { "type": "boolean" },
+        "hours": { "type": "number" },
+        "daysCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "changes_requested", "cancelled"] },
+        "approverMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reviewerComment": { "type": "string", "maxLength": 300 },
+        "hasCoverageConflict": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "employeeId", "employeeName", "category", "startDate", "endDate", "isPartialDay", "daysCount", "status", "approverMemberId", "hasCoverageConflict", "createdAt", "updatedAt"]
+    },
+    "LeavePrivateNote": {
+      "title": "LeavePrivateNote",
+      "description": "Confidential leave reason readable only by the employee, approver, or org admin.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "approverMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reasonText": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "employeeId", "approverMemberId", "reasonText", "createdAt"]
+    },
+    "LeaveLedgerEntry": {
+      "title": "LeaveLedgerEntry",
+      "description": "Immutable leave balance ledger transaction entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "leaveRequestId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["annual", "sick", "personal"] },
+        "deltaDays": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "entryType": { "type": "string", "enum": ["accrual", "debit_approved", "credit_cancelled", "adjustment"] },
+        "actorMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "employeeId", "category", "deltaDays", "balanceAfter", "entryType", "actorMemberId", "createdAt"]
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "Scheduled shift instance bound to workspace, team/department, and optional assigned employee.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teamId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "assignedMemberId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "startTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "maxLength": 5 },
+        "endTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "maxLength": 5 },
+        "timezone": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "breakMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "completed", "cancelled"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "title", "workspaceId", "teamId", "date", "startTime", "endTime", "timezone", "breakMinutes", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Operational task or shift checklist with verification lifecycle.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["open", "in_progress", "submitted", "verified", "rework"] },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teamId": { "type": "string", "maxLength": 128 },
+        "assigneeMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "checklistItems": { "type": "array" },
+        "verificationComment": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "title", "priority", "status", "workspaceId", "assigneeMemberId", "creatorMemberId", "dueDate", "checklistItems", "createdAt", "updatedAt"]
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "Scoped organization announcement, team, workspace, or direct channel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "kind": { "type": "string", "enum": ["announcement", "team", "workspace", "direct"] },
+        "scopeId": { "type": "string", "maxLength": 128 },
+        "postRoles": { "type": "array" },
+        "memberIds": { "type": "array" },
+        "description": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "name", "kind", "postRoles", "memberIds", "createdAt", "updatedAt"]
+    },
+    "ChannelMessage": {
+      "title": "ChannelMessage",
+      "description": "Message inside a scoped channel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorRole": { "type": "string", "maxLength": 40 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "channelId", "authorMemberId", "authorName", "body", "pinned", "createdAt"]
+    },
+    "WorkstationResource": {
+      "title": "WorkstationResource",
+      "description": "Role- and workspace-scoped operational resource in Workstation Hub.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 400 },
+        "resourceType": { "type": "string", "enum": ["link", "sop", "form", "contact", "page"] },
+        "destination": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "collectionName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "visibilityScope": { "type": "string", "enum": ["org", "workspace", "team", "role"] },
+        "visibilityTargets": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "brokenReported": { "type": "boolean" },
+        "ownerMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "expiresAt": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "title", "resourceType", "destination", "collectionName", "visibilityScope", "visibilityTargets", "pinned", "active", "brokenReported", "ownerMemberId", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only immutable audit log entry for sensitive actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "targetType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "severity": { "type": "string", "enum": ["info", "warning", "security"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "actorUid", "actorMemberId", "actorName", "action", "targetType", "targetId", "summary", "severity", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Public user profiles without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Isolated PII records strictly restricted to owner."
+    },
+    "/workspaceCodes/{code8}": {
+      "schema": { "$ref": "#/entities/WorkspaceCodeIndex" },
+      "description": "Exact-ID 8-digit Workspace ID lookup table for non-enumerable workspace authentication."
+    },
+    "/orgs/{orgId}": {
+      "schema": { "$ref": "#/entities/Organization" },
+      "description": "Multi-tenant organization root documents."
+    },
+    "/orgs/{orgId}/userLinks/{userId}": {
+      "schema": { "$ref": "#/entities/OrgUserLink" },
+      "description": "Master Gate membership & delegated perks lookup with Admin Immunity enforcement."
+    },
+    "/orgs/{orgId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/OrgMember" },
+      "description": "Organization member directory, dynamic department assignments, and granular perks."
+    },
+    "/orgs/{orgId}/departments/{departmentId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "Dynamic workspace departments managed by Admins and delegated managers."
+    },
+    "/orgs/{orgId}/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/Team" },
+      "description": "Operational teams."
+    },
+    "/orgs/{orgId}/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Physical workspaces with 8-digit IDs and multi-geofence configurations."
+    },
+    "/orgs/{orgId}/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/OrgInvite" },
+      "description": "Single-use hashed invites."
+    },
+    "/orgs/{orgId}/managerKeyRequests/{challengeId}": {
+      "schema": { "$ref": "#/entities/ManagerKeyRequest" },
+      "description": "Pending ManagerKey attendance challenges (PIN never persisted in plaintext)."
+    },
+    "/orgs/{orgId}/attendanceSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AttendanceSession" },
+      "description": "Verified attendance sessions."
+    },
+    "/orgs/{orgId}/attendanceEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AttendanceEvent" },
+      "description": "Immutable append-only attendance event ledger."
+    },
+    "/orgs/{orgId}/leaveRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Privacy-safe leave requests."
+    },
+    "/orgs/{orgId}/leaveRequests/{requestId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/LeavePrivateNote" },
+      "description": "Isolated confidential leave reason note."
+    },
+    "/orgs/{orgId}/leaveLedgers/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaveLedgerEntry" },
+      "description": "Immutable leave balance ledger."
+    },
+    "/orgs/{orgId}/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/Shift" },
+      "description": "Scheduled shift instances."
+    },
+    "/orgs/{orgId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Operational tasks and checklists."
+    },
+    "/orgs/{orgId}/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/Channel" },
+      "description": "Scoped crew communication channels."
+    },
+    "/orgs/{orgId}/channels/{channelId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChannelMessage" },
+      "description": "Messages within scoped crew channels."
+    },
+    "/orgs/{orgId}/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/WorkstationResource" },
+      "description": "Workstation Hub operational resources."
+    },
+    "/orgs/{orgId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only immutable organization audit log."
+    }
+  }
+}

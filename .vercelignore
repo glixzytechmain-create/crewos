@@ -1,0 +1,4 @@
+shots/
+.playwright-mcp/
+dev.log
+dev.err
